@@ -6,7 +6,7 @@ A role-based **School Management System** built with **Next.js (App Router)**, *
 
 ## Key Features
 
-- **Landing & Login Portal**: Clean login screen (`Welcome to School Management System`) with a replaceable school logo, password visibility toggle, inline validation, and quick demo portal access.
+- **Landing & Login Portal**: Clean transparent glassmorphism login screen (`School Management System`) with a replaceable school logo, password visibility toggle, and validation.
 - **Role-Based Access Control (RBAC)**: Supports 10 distinct roles with isolated sidebar menus, dashboards, and permissions:
   - **System Administrator**: Full system access, account creation, password generation, credential sharing (Email / WhatsApp), branding/logo replacement, and Supabase/AI settings.
   - **Headteacher & Deputy Headteacher**: School-wide analytics, attendance, examination results, staff oversight, and announcements.
@@ -36,8 +36,6 @@ Use any of the accounts below on the login screen (either the **Email** or **Rol
 | **Librarian** | Ms. Kunda | `librarian@school.edu.zm` | `librarian` | `password123` |
 | **Student** | John Banda | `john.banda@student.school.edu.zm` | `student` | `password123` |
 | **Parent** | Banda Senior | `banda.sr@gmail.com` | `parent` | `password123` |
-
-> **Tip**: On the login page, click **Quick Portal Accounts** at the bottom of the card to autofill any role in one click.
 
 ---
 

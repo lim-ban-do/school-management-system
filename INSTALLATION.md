@@ -116,3 +116,16 @@ Sign in on the landing/login page using **Username or Email** and **Password**.
 2. Navigate to **Settings → School Logo & Branding**.
 3. Upload a custom image file or paste an image URL, and customize the system title if desired.
 4. Click **Save Branding & Logo** — the new logo updates across the login page, footer, and navigation sidebar.
+
+---
+
+## 8. Deploying to Netlify
+
+The repository includes `netlify.toml` preconfigured for Next.js (`@netlify/plugin-nextjs`) so the landing/login page loads first at `/`.
+
+1. Connect your repository to **Netlify** (or deploy via `netlify deploy --build`).
+2. Confirm build settings match `netlify.toml`:
+   - **Build command**: `npm run build`
+   - **Publish directory**: `.next`
+3. If updating an existing Netlify site, trigger **Deploys → Trigger deploy → Clear cache and deploy site** so the latest landing/login entry page is served.
+
