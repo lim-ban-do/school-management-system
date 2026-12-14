@@ -1,10 +1,7 @@
 'use client';
-import React, { useState } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import React, { useState, useSyncExternalStore } from 'react';
 import Sidebar from '@/components/Sidebar';
 import TopNavbar from '@/components/TopNavbar';
-import ShowcaseGrid from '@/components/ShowcaseGrid';
 import LoginModule from '@/components/modules/LoginModule';
 import AdminDashboardModule from '@/components/modules/AdminDashboardModule';
 import StudentManagementModule from '@/components/modules/StudentManagementModule';
@@ -20,16 +17,43 @@ import SettingsModule from '@/components/modules/SettingsModule';
 import BioDataView from '@/components/modules/BioDataView';
 import RegistrationView from '@/components/modules/RegistrationView';
 import UserManagementModule from '@/components/modules/UserManagementModule';
-import { getDb, saveDb } from '@/lib/db';
+import ClassesSubjectsModule from '@/components/modules/ClassesSubjectsModule';
+import TimetableModule from '@/components/modules/TimetableModule';
+import { getDb, getServerDb, saveDb, subscribeDb, type Profile } from '@/lib/db';
+import { confirmAction, showToast } from '@/lib/alerts';
 
 export default function HomePage() {
-  const [currentView, setCurrentView] = useState('admin-dashboard'); // Default to dashboard for PRMS style view
+  const [currentView, setCurrentView] = useState('login');
+  const [loggedInProfile, setLoggedInProfile] = useState<Profile | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState('admin');
-  const [dbData, setDbData] = useState<any>(() => getDb());
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const dbData = useSyncExternalStore(subscribeDb, getDb, getServerDb);
 
   const handleUpdateDb = (newData: any) => {
-    setDbData(newData);
     saveDb(newData);
+  };
+
+  const handleLoginSuccess = (profile: Profile) => {
+    setLoggedInProfile(profile);
+    setCurrentUserRole(profile.role);
+    if (profile.role === 'student' || profile.role === 'parent') {
+      setCurrentView('results-view');
+    } else {
+      setCurrentView('admin-dashboard');
+    }
+  };
+
+  const handleLogout = async () => {
+    const ok = await confirmAction({
+      title: 'Log Out?',
+      text: 'You will be signed out and returned to the login screen.',
+      confirmText: 'Log Out',
+      confirmColor: '#0284c7',
+    });
+    if (!ok) return;
+    setLoggedInProfile(null);
+    setCurrentView('login');
+    showToast('Signed out successfully', 'info');
   };
 
   if (!dbData) {
@@ -37,100 +61,154 @@ export default function HomePage() {
       <div className="min-h-screen flex items-center justify-center bg-sky-900 text-white">
         <div className="text-center space-y-3">
           <div className="w-12 h-12 border-4 border-sky-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <div className="font-bold text-sm tracking-wide">Loading DigitalMinds School System...</div>
+          <div className="font-bold text-sm tracking-wide">Loading School Management System...</div>
         </div>
       </div>
     );
   }
 
-  // If showcase view, render ShowcaseGrid landing page directly
-  if (currentView === 'showcase') {
+  if (currentView === 'login' || !loggedInProfile) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-between font-sans">
-        <main className="flex-1">
-          <ShowcaseGrid onSelectSection={(sec) => setCurrentView(sec)} />
-        </main>
-      </div>
+      <LoginModule
+        profiles={dbData.profiles || []}
+        branding={dbData.branding || { schoolName: 'School Management System', logoDataUrl: '' }}
+        onLoginSuccess={handleLoginSuccess}
+      />
     );
   }
 
-  if (currentView === 'login') {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-between font-sans">
-        <main className="flex-1 pb-12 flex items-center justify-center">
-          <LoginModule
-            onLoginSuccess={(role) => {
-              setCurrentUserRole(role);
-              if (role === 'student' || role === 'parent') {
-                setCurrentView('results-view');
-              } else {
-                setCurrentView('admin-dashboard');
-              }
-            }}
-            setCurrentView={setCurrentView}
-          />
-        </main>
-      </div>
-    );
-  }
+  const isStudentOrParent = currentUserRole === 'student' || currentUserRole === 'parent';
 
-  // PRMS Layout with Blue Sidebar and Top Nav for all Dashboards & Modules
   return (
-    <div className="min-h-screen bg-slate-50 flex font-sans">
+    <div className="min-h-screen bg-slate-50 flex font-sans overflow-x-hidden">
       <Sidebar
         currentView={currentView}
-        setCurrentView={setCurrentView}
+        setCurrentView={(view) => {
+          if (view === 'login') {
+            handleLogout();
+          } else {
+            setCurrentView(view);
+          }
+        }}
         currentUserRole={currentUserRole}
+        branding={dbData.branding}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
-      <div className="ml-64 flex-1 flex flex-col min-h-screen bg-slate-50">
+      <div className="lg:ml-64 flex-1 min-w-0 flex flex-col min-h-screen bg-slate-50 print-container">
         <TopNavbar
+          loggedInRole={loggedInProfile.role}
           currentUserRole={currentUserRole}
           setCurrentUserRole={(role) => {
+            if (loggedInProfile.role !== 'admin') return;
             setCurrentUserRole(role);
+            showToast(`Switched to ${role.replace('_', ' ')} view`, 'info');
             if (role === 'student' || role === 'parent') {
               setCurrentView('results-view');
             } else {
               setCurrentView('admin-dashboard');
             }
           }}
-          setCurrentView={setCurrentView}
+          onLogout={handleLogout}
+          userName={loggedInProfile.full_name}
+          dbData={dbData}
+          onNavigate={setCurrentView}
+          onOpenSidebar={() => setSidebarOpen(true)}
         />
-        <main className="flex-1 p-6 overflow-y-auto">
-          {(currentView === 'admin-dashboard' || currentView === 'classes' || currentView === 'timetable') && (
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 overflow-y-auto">
+          {!isStudentOrParent && currentView === 'admin-dashboard' && (
             <AdminDashboardModule
               currentView={currentView}
               setCurrentView={setCurrentView}
               dbData={dbData}
             />
           )}
-          {currentView === 'user-management' && (
+          {!isStudentOrParent && currentView === 'classes' && (
+            <ClassesSubjectsModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+              currentUserRole={currentUserRole}
+            />
+          )}
+          {!isStudentOrParent && currentView === 'timetable' && (
+            <TimetableModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+              currentUserRole={currentUserRole}
+            />
+          )}
+          {currentUserRole === 'admin' && currentView === 'user-management' && (
             <UserManagementModule
               dbData={dbData}
               onUpdateDb={handleUpdateDb}
             />
           )}
-          {currentView === 'student-management' && (
+          {!isStudentOrParent && currentView === 'student-management' && (
             <StudentManagementModule
               dbData={dbData}
               onUpdateDb={handleUpdateDb}
             />
           )}
-          {currentView === 'staff-management' && (
+          {!isStudentOrParent && currentView === 'staff-management' && (
             <StaffManagementModule
               dbData={dbData}
               onUpdateDb={handleUpdateDb}
             />
           )}
-          {currentView === 'attendance' && <AttendanceModule />}
-          {currentView === 'exams' && <ExamsModule />}
-          {currentView === 'fees' && <FeesModule />}
-          {currentView === 'reports' && <ReportsModule />}
+          {!isStudentOrParent && currentView === 'attendance' && (
+            <AttendanceModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+            />
+          )}
+          {!isStudentOrParent && currentView === 'exams' && (
+            <ExamsModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+              currentUserRole={currentUserRole}
+              loggedInProfile={loggedInProfile}
+            />
+          )}
+          {currentView === 'fees' && (
+            <FeesModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+              readOnlyStudent={isStudentOrParent}
+              studentName={loggedInProfile.role === 'student' ? loggedInProfile.full_name : 'John Banda'}
+            />
+          )}
+          {!isStudentOrParent && currentView === 'reports' && (
+            <ReportsModule dbData={dbData} />
+          )}
           {currentView === 'portal' && <PortalModule setCurrentView={setCurrentView} />}
-          {currentView === 'results-view' && <ResultsModule />}
-          {currentView === 'bio-data' && <BioDataView />}
-          {currentView === 'registration' && <RegistrationView />}
-          {currentView === 'announcements' && <AnnouncementsModule />}
-          {currentView === 'settings' && <SettingsModule />}
+          {currentView === 'results-view' && (
+            <ResultsModule
+              dbData={dbData}
+              loggedInProfile={loggedInProfile}
+            />
+          )}
+          {currentView === 'bio-data' && (
+            <BioDataView
+              dbData={dbData}
+              loggedInProfile={loggedInProfile}
+            />
+          )}
+          {currentView === 'registration' && (
+            <RegistrationView
+              dbData={dbData}
+              loggedInProfile={loggedInProfile}
+            />
+          )}
+          {currentView === 'announcements' && (
+            <AnnouncementsModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+              currentUserRole={currentUserRole}
+            />
+          )}
+          {!isStudentOrParent && currentView === 'settings' && (
+            <SettingsModule dbData={dbData} onUpdateDb={handleUpdateDb} />
+          )}
         </main>
       </div>
     </div>

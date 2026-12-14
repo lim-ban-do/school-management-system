@@ -1,6 +1,8 @@
 'use client';
 import React, { useState } from 'react';
-import { Users, Plus, Mail, MessageSquare, Key, Shield, Check, X, Copy } from 'lucide-react';
+import { Plus, Mail, MessageSquare, Key, X, Copy, Search, Power, Check, Printer, Download } from 'lucide-react';
+import { downloadCsv, triggerPrint } from '@/lib/exportUtils';
+import { confirmAction, showSuccess, showToast } from '@/lib/alerts';
 
 interface UserManagementProps {
   dbData: any;
@@ -9,6 +11,8 @@ interface UserManagementProps {
 
 export default function UserManagementModule({ dbData, onUpdateDb }: UserManagementProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPhone, setNewUserPhone] = useState('');
@@ -18,24 +22,32 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
 
   const profiles = dbData?.profiles || [];
 
+  const filteredProfiles = profiles.filter((p: any) => {
+    const matchesSearch =
+      `${p.full_name} ${p.email} ${p.role}`.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesRole = roleFilter === 'all' || p.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+
   const handleCreateUser = (e: React.FormEvent) => {
     e.preventDefault();
     const randomPassword = `DM-${Math.floor(1000 + Math.random() * 9000)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-    
+
     const newProfile = {
       id: `p-${Date.now()}`,
       full_name: newUserName,
       email: newUserEmail,
-      phone: newUserPhone,
+      phone: newUserPhone || '+260 970000000',
       role: newUserRole,
+      password: randomPassword,
+      is_active: true,
       created_at: new Date().toISOString().split('T')[0],
     };
 
-    const updated = {
+    onUpdateDb({
       ...dbData,
       profiles: [newProfile, ...profiles],
-    };
-    onUpdateDb(updated);
+    });
 
     setGeneratedCreds({
       email: newUserEmail,
@@ -43,88 +55,214 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
       name: newUserName,
       role: newUserRole,
     });
+    showSuccess('User Account Created', `Password generated for ${newUserName}: ${randomPassword}`);
     setIsModalOpen(false);
     setNewUserName('');
     setNewUserEmail('');
     setNewUserPhone('');
   };
 
+  const handleToggleActive = async (profile: any) => {
+    const currentlyActive = profile.is_active !== false;
+    const ok = await confirmAction({
+      title: currentlyActive ? 'Deactivate User?' : 'Activate User?',
+      text: currentlyActive
+        ? `${profile.full_name} will no longer be able to sign in until reactivated.`
+        : `Restore sign-in access for ${profile.full_name}?`,
+      confirmText: currentlyActive ? 'Deactivate' : 'Activate',
+      confirmColor: currentlyActive ? '#dc2626' : '#059669',
+    });
+    if (!ok) return;
+    const updatedProfiles = profiles.map((p: any) =>
+      p.id === profile.id ? { ...p, is_active: !currentlyActive } : p
+    );
+    onUpdateDb({ ...dbData, profiles: updatedProfiles });
+    showToast(`${profile.full_name} ${currentlyActive ? 'deactivated' : 'activated'}`);
+  };
+
+  const handleViewCredentials = (p: any) => {
+    const pass = p.password || 'password123';
+    setGeneratedCreds({ email: p.email, pass, name: p.full_name, role: p.role });
+  };
+
   const shareEmail = (creds: { email: string; pass: string; name: string; role: string }) => {
-    const subject = encodeURIComponent('Your DigitalMinds School Management System Account');
-    const body = encodeURIComponent(`Hello ${creds.name},\n\nYour DigitalMinds account has been created successfully as a ${creds.role.toUpperCase()}.\n\nLogin Credentials:\nEmail: ${creds.email}\nTemporary Password: ${creds.pass}\n\nPlease login at the DigitalMinds portal and update your password.\n\nBest regards,\nDigitalMinds Administration`);
-    window.open(`mailto:${creds.email}?subject=${subject}&body=${body}`);
+    const subject = encodeURIComponent('Your School Management System Account');
+    const body = encodeURIComponent(
+      `Hello ${creds.name},\n\nYour account has been created as ${creds.role.replace('_', ' ').toUpperCase()}.\n\nLogin Credentials:\nEmail: ${creds.email}\nPassword: ${creds.pass}\n\nPlease sign in and update your password.\n\nBest regards,\nSchool Administration`
+    );
+    window.location.href = `mailto:${creds.email}?subject=${subject}&body=${body}`;
   };
 
   const shareWhatsApp = (creds: { email: string; pass: string; name: string; role: string }) => {
-    const text = encodeURIComponent(`Hello ${creds.name}, your DigitalMinds ${creds.role.toUpperCase()} account is ready!\nEmail: ${creds.email}\nPassword: ${creds.pass}\nLogin at DigitalMinds Secondary School.`);
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    const text = encodeURIComponent(
+      `Hello ${creds.name}, your School Management System (${creds.role.replace('_', ' ').toUpperCase()}) account is ready!\nUsername/Email: ${creds.email}\nPassword: ${creds.pass}`
+    );
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleExportUsers = () => {
+    downloadCsv(
+      'system-users.csv',
+      ['#', 'Full Name', 'Email', 'Role', 'Status', 'Created'],
+      filteredProfiles.map((p: any, idx: number) => [
+        idx + 1,
+        p.full_name,
+        p.email,
+        p.role,
+        p.is_active !== false ? 'Active' : 'Deactivated',
+        p.created_at || '',
+      ])
+    );
+    showToast('System users CSV downloaded');
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 print-card">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">User Management & Credentials</h1>
-          <p className="text-xs text-slate-500 font-medium">Create user accounts, auto-generate passwords, and share credentials via Email or WhatsApp</p>
+          <h1 className="text-2xl font-black text-slate-900">User Management &amp; Credentials</h1>
+          <p className="text-xs text-slate-500 font-medium">
+            Create user accounts, auto-generate passwords, and share credentials via Email or WhatsApp
+          </p>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" /> Add New User
-        </button>
+        <div className="flex items-center gap-2 no-print">
+          <button
+            type="button"
+            onClick={handleExportUsers}
+            title="Export Users CSV"
+            aria-label="Export Users CSV"
+            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerPrint()}
+            title="Print Users List"
+            aria-label="Print Users List"
+            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            title="Add New User"
+            aria-label="Add New User"
+            className="bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold p-2.5 rounded-xl flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Newly Generated Credentials Alert Modal / Banner */}
+      {/* Newly Generated / Viewed Credentials Panel */}
       {generatedCreds && (
-        <div className="bg-emerald-50 border-2 border-emerald-500 p-6 rounded-2xl shadow-md space-y-4">
+        <div className="bg-emerald-50 border border-emerald-500 p-6 rounded-2xl shadow-md space-y-4 print-card">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-emerald-600 text-white p-2.5 rounded-xl"><Key className="w-5 h-5" /></div>
               <div>
-                <h3 className="text-sm font-black text-emerald-900">User Created & Password Generated Successfully!</h3>
-                <p className="text-xs text-emerald-700">Credentials generated for {generatedCreds.name} ({generatedCreds.role})</p>
+                <h3 className="text-sm font-black text-emerald-900">User Login Credentials</h3>
+                <p className="text-xs text-emerald-700">
+                  Account for {generatedCreds.name} ({generatedCreds.role.replace('_', ' ')})
+                </p>
               </div>
             </div>
-            <button onClick={() => setGeneratedCreds(null)} className="text-emerald-700 hover:text-emerald-900"><X className="w-5 h-5" /></button>
+            <button
+              type="button"
+              onClick={() => setGeneratedCreds(null)}
+              title="Close Credentials"
+              aria-label="Close Credentials"
+              className="text-emerald-700 hover:text-emerald-900 cursor-pointer no-print"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           <div className="bg-white p-4 rounded-xl border border-emerald-200 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-            <div><span className="text-slate-400 font-sans block">Username / Email:</span> <span className="font-bold text-slate-900">{generatedCreds.email}</span></div>
-            <div><span className="text-slate-400 font-sans block">Generated Password:</span> <span className="font-bold text-sky-700 text-sm">{generatedCreds.pass}</span></div>
+            <div>
+              <span className="text-slate-400 font-sans block">Username / Email:</span>
+              <span className="font-bold text-slate-900">{generatedCreds.email}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 font-sans block">Generated Password:</span>
+              <span className="font-bold text-[#0284c7] text-sm">{generatedCreds.pass}</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap no-print">
             <button
+              type="button"
               onClick={() => shareEmail(generatedCreds)}
-              className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow transition-all cursor-pointer"
+              title="Share via Email"
+              aria-label="Share via Email"
+              className="bg-[#0284c7] hover:bg-[#0369a1] text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
             >
-              <Mail className="w-4 h-4" /> Share via Email
+              <Mail className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => shareWhatsApp(generatedCreds)}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow transition-all cursor-pointer"
+              title="Share via WhatsApp"
+              aria-label="Share via WhatsApp"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
             >
-              <MessageSquare className="w-4 h-4" /> Share via WhatsApp
+              <MessageSquare className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => {
                 navigator.clipboard.writeText(`Email: ${generatedCreds.email}\nPassword: ${generatedCreds.pass}`);
                 setCopied(true);
+                showToast('Credentials copied to clipboard');
                 setTimeout(() => setCopied(false), 2000);
               }}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition-all"
+              title={copied ? 'Copied!' : 'Copy Credentials'}
+              aria-label="Copy Credentials"
+              className="bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 p-2.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
             >
-              <Copy className="w-4 h-4" /> {copied ? 'Copied to Clipboard!' : 'Copy Credentials'}
+              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
         </div>
       )}
 
       {/* Users Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200">
-          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">All System Users ({profiles.length})</span>
+      <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden print-card">
+        <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider tabular-nums">
+            All System Users ({filteredProfiles.length})
+          </span>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search users..."
+                className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#0284c7]"
+              />
+            </div>
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium"
+            >
+              <option value="all">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="headteacher">Headteacher</option>
+              <option value="deputy_headteacher">Deputy Head</option>
+              <option value="registrar">Registrar</option>
+              <option value="bursar">Bursar</option>
+              <option value="teacher">Teacher</option>
+              <option value="class_teacher">Class Teacher</option>
+              <option value="librarian">Librarian</option>
+              <option value="student">Student</option>
+              <option value="parent">Parent</option>
+            </select>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -135,32 +273,74 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
                 <th className="py-3.5 px-4">Full Name</th>
                 <th className="py-3.5 px-4">Email</th>
                 <th className="py-3.5 px-4">Role</th>
-                <th className="py-3.5 px-4">Phone</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-4 text-right no-print">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
-              {profiles.map((p: any, idx: number) => (
-                <tr key={p.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-3.5 px-4 text-slate-400 font-bold">{idx + 1}</td>
-                  <td className="py-3.5 px-4 font-bold text-slate-900">{p.full_name}</td>
-                  <td className="py-3.5 px-4 text-sky-600">{p.email}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="bg-sky-50 text-sky-700 font-bold px-2.5 py-1 rounded-full text-[10px] capitalize">
-                      {p.role.replace('_', ' ')}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4">{p.phone || '+260 970000000'}</td>
-                  <td className="py-3.5 px-4 text-right space-x-2">
-                    <button
-                      onClick={() => setGeneratedCreds({ email: p.email, pass: 'DM-2026-SECURE', name: p.full_name, role: p.role })}
-                      className="bg-sky-50 text-sky-700 hover:bg-sky-100 px-3 py-1 rounded-lg font-semibold transition-colors"
-                    >
-                      View Credentials
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {filteredProfiles.map((p: any, idx: number) => {
+                const isActive = p.is_active !== false;
+                const creds = { email: p.email, pass: p.password || 'password123', name: p.full_name, role: p.role };
+                return (
+                  <tr key={p.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-3.5 px-4 text-slate-400 font-bold tabular-nums">{idx + 1}</td>
+                    <td className="py-3.5 px-4 font-bold text-slate-900">{p.full_name}</td>
+                    <td className="py-3.5 px-4 text-[#0284c7]">{p.email}</td>
+                    <td className="py-3.5 px-4 capitalize text-slate-700">{p.role.replace('_', ' ')}</td>
+                    <td className="py-3.5 px-4">
+                      <span className={isActive ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
+                        {isActive ? 'Active' : 'Deactivated'}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right no-print">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleViewCredentials(p)}
+                          title="View Credentials"
+                          aria-label="View Credentials"
+                          className="p-2 bg-sky-50 text-[#0284c7] hover:bg-sky-100 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Key className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => shareEmail(creds)}
+                          title="Email Credentials"
+                          aria-label="Email Credentials"
+                          className="p-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => shareWhatsApp(creds)}
+                          title="Share via WhatsApp"
+                          aria-label="Share via WhatsApp"
+                          className="p-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                        </button>
+                        {p.role !== 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(p)}
+                            title={isActive ? 'Deactivate User' : 'Activate User'}
+                            aria-label={isActive ? 'Deactivate User' : 'Activate User'}
+                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                              isActive
+                                ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                                : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            }`}
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -168,11 +348,13 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
 
       {/* Add User Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div className="bg-sky-700 p-6 text-white flex items-center justify-between">
-              <h3 className="text-lg font-bold">Add New User & Generate Password</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-sky-200 hover:text-white"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#0284c7] p-6 text-white flex items-center justify-between">
+              <h3 className="text-lg font-bold">Add New User &amp; Generate Password</h3>
+              <button type="button" onClick={() => setIsModalOpen(false)} title="Close" aria-label="Close" className="text-sky-100 hover:text-white cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
             </div>
             <form onSubmit={handleCreateUser} className="p-6 space-y-4">
               <div>
@@ -182,7 +364,7 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
                   required
                   value={newUserName}
                   onChange={(e) => setNewUserName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-600"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
                   placeholder="e.g. Mr. Chileshe"
                 />
               </div>
@@ -194,8 +376,8 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
                   required
                   value={newUserEmail}
                   onChange={(e) => setNewUserEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-600"
-                  placeholder="user@digitalminds.edu.zm"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
+                  placeholder="user@school.edu.zm"
                 />
               </div>
 
@@ -205,7 +387,7 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
                   type="text"
                   value={newUserPhone}
                   onChange={(e) => setNewUserPhone(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-600"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
                   placeholder="+260 97..."
                 />
               </div>
@@ -215,7 +397,7 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
                 <select
                   value={newUserRole}
                   onChange={(e) => setNewUserRole(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-600 capitalize"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium capitalize"
                 >
                   <option value="admin">System Administrator</option>
                   <option value="headteacher">Headteacher</option>
@@ -234,15 +416,15 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
+                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 shadow-md"
+                  className="px-5 py-2 bg-[#0284c7] text-white rounded-xl text-xs font-bold hover:bg-[#0369a1] shadow-md cursor-pointer"
                 >
-                  Create User & Generate Password
+                  Create User
                 </button>
               </div>
             </form>

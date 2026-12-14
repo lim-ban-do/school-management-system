@@ -43,9 +43,9 @@ export default function ShowcaseGrid({ onSelectSection }: ShowcaseGridProps) {
           {/* Navigation Links */}
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-700">
             <a href="#home" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-sky-600 transition-colors">Home</a>
-            <a href="#about" onClick={(e) => { e.preventDefault(); alert('DigitalMinds School Management System for Zambian Secondary Schools.'); }} className="hover:text-sky-600 transition-colors">About Us</a>
+            <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('showcase-features')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-sky-600 transition-colors">About Us</a>
             <a href="#academics" onClick={(e) => { e.preventDefault(); onSelectSection('admin-dashboard'); }} className="hover:text-sky-600 transition-colors">Academics</a>
-            <a href="#contact" onClick={(e) => { e.preventDefault(); alert('Contact: support@digitalminds.edu.zm | Lusaka, Zambia'); }} className="hover:text-sky-600 transition-colors">Contact Us</a>
+            <a href="#contact" onClick={(e) => { e.preventDefault(); document.getElementById('showcase-footer')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-sky-600 transition-colors">Contact Us</a>
           </nav>
 
           {/* Login Button */}
@@ -89,7 +89,7 @@ export default function ShowcaseGrid({ onSelectSection }: ShowcaseGridProps) {
       </section>
 
       {/* Module Showcase Grid below */}
-      <section className="max-w-7xl mx-auto px-6 py-16">
+      <section id="showcase-features" className="max-w-7xl mx-auto px-6 py-16">
         <div className="text-center mb-12">
           <span className="bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
             Zambian Secondary School Modules
@@ -132,7 +132,7 @@ export default function ShowcaseGrid({ onSelectSection }: ShowcaseGridProps) {
       </section>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-white border-t border-slate-800 py-8 mt-auto">
+      <footer id="showcase-footer" className="bg-slate-900 text-white border-t border-slate-800 py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-6 flex-wrap justify-center text-xs md:text-sm font-medium text-slate-300">
             <div className="flex items-center gap-2">

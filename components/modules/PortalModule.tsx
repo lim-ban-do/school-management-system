@@ -8,7 +8,7 @@ interface PortalModuleProps {
 
 export default function PortalModule({ setCurrentView }: PortalModuleProps) {
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900">Parent / Student Portal</h1>

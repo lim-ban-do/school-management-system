@@ -1,9 +1,11 @@
 'use client';
 import React from 'react';
-import { 
-  Users, UserCheck, BookOpen, DollarSign, Calendar, 
-  FileSpreadsheet, Award, TrendingUp, PieChart as PieIcon, BarChart2, Activity
+import {
+  Users, UserCheck, BookOpen, DollarSign,
+  FileSpreadsheet, PieChart as PieIcon, BarChart2, Activity,
+  Printer, ArrowRight
 } from 'lucide-react';
+import { triggerPrint } from '@/lib/exportUtils';
 
 interface AdminDashboardModuleProps {
   currentView: string;
@@ -11,7 +13,10 @@ interface AdminDashboardModuleProps {
   dbData: any;
 }
 
-export default function AdminDashboardModule({ currentView, setCurrentView, dbData }: AdminDashboardModuleProps) {
+export default function AdminDashboardModule({
+  setCurrentView,
+  dbData,
+}: AdminDashboardModuleProps) {
   const studentCount = dbData?.students?.length || 520;
   const staffCount = dbData?.staff?.length || 48;
   const classCount = dbData?.classes?.length || 12;
@@ -19,21 +24,30 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-xs border border-slate-200 print-card">
         <div>
-          <h1 className="text-xl font-black text-slate-900">System Analytics & Dashboard</h1>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">Comprehensive analytics featuring bar charts, pie charts, and histograms.</p>
+          <h1 className="text-xl font-black text-slate-900">System Analytics &amp; Dashboard</h1>
+          <p className="text-xs text-slate-500 font-medium mt-0.5">Comprehensive school analytics, term comparisons, and attendance overview.</p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Term 1, 2026 Active
+          <span className="text-xs font-bold text-emerald-700">
+            Term 1, 2026 Active
           </span>
+          <button
+            type="button"
+            onClick={() => triggerPrint()}
+            title="Print Analytics Summary"
+            aria-label="Print Analytics Summary"
+            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors cursor-pointer no-print"
+          >
+            <Printer className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
-      {/* Small & Nice Compact Metric Cards */}
+      {/* Compact Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div 
+        <div
           onClick={() => setCurrentView('student-management')}
           className="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 hover:border-sky-400 transition-all cursor-pointer group"
         >
@@ -41,15 +55,15 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
             <div className="bg-sky-50 text-sky-600 p-2.5 rounded-xl group-hover:bg-sky-600 group-hover:text-white transition-colors">
               <Users className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">+12% term</span>
+            <span className="text-[10px] font-bold text-emerald-600">+12% term</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900">{studentCount}</div>
+            <div className="text-2xl font-black text-slate-900 tabular-nums">{studentCount}</div>
             <div className="text-xs text-slate-500 font-medium mt-0.5">Total Students</div>
           </div>
         </div>
 
-        <div 
+        <div
           onClick={() => setCurrentView('staff-management')}
           className="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 hover:border-emerald-400 transition-all cursor-pointer group"
         >
@@ -57,15 +71,15 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
             <div className="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl group-hover:bg-emerald-600 group-hover:text-white transition-colors">
               <UserCheck className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">100% Active</span>
+            <span className="text-[10px] font-bold text-emerald-600">100% Active</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900">{staffCount}</div>
+            <div className="text-2xl font-black text-slate-900 tabular-nums">{staffCount}</div>
             <div className="text-xs text-slate-500 font-medium mt-0.5">Teaching Staff</div>
           </div>
         </div>
 
-        <div 
+        <div
           onClick={() => setCurrentView('classes')}
           className="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 hover:border-amber-400 transition-all cursor-pointer group"
         >
@@ -73,15 +87,15 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
             <div className="bg-amber-50 text-amber-600 p-2.5 rounded-xl group-hover:bg-amber-600 group-hover:text-white transition-colors">
               <BookOpen className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">Grades 8-12</span>
+            <span className="text-[10px] font-bold text-amber-600">Grades 8-12</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900">{classCount}</div>
+            <div className="text-2xl font-black text-slate-900 tabular-nums">{classCount}</div>
             <div className="text-xs text-slate-500 font-medium mt-0.5">Active Classes</div>
           </div>
         </div>
 
-        <div 
+        <div
           onClick={() => setCurrentView('fees')}
           className="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 hover:border-purple-400 transition-all cursor-pointer group"
         >
@@ -89,18 +103,17 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
             <div className="bg-purple-50 text-purple-600 p-2.5 rounded-xl group-hover:bg-purple-600 group-hover:text-white transition-colors">
               <DollarSign className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md">75% Collected</span>
+            <span className="text-[10px] font-bold text-purple-600">75% Collected</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900">K85,250</div>
+            <div className="text-2xl font-black text-slate-900 tabular-nums">K85,250</div>
             <div className="text-xs text-slate-500 font-medium mt-0.5">Fees Collected (ZMW)</div>
           </div>
         </div>
       </div>
 
-      {/* 3 Main Charts Section: Bar Chart, Pie Chart, and Histogram */}
+      {/* 3 Main Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 1. Bar Chart: Term Performance & Attendance */}
         <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -121,10 +134,10 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
               ].map((col) => (
                 <div key={col.term} className="flex flex-col items-center gap-2 flex-1 h-full justify-end">
                   <div className="w-full flex items-end justify-center gap-2 h-36">
-                    <div className="w-7 bg-sky-600 rounded-t-lg transition-all relative group flex items-center justify-center text-[9px] text-white font-bold pb-1" style={{ height: `${col.att}%` }}>
+                    <div className="w-7 bg-sky-600 rounded-t-lg transition-all flex items-center justify-center text-[9px] text-white font-bold pb-1" style={{ height: `${col.att}%` }}>
                       {col.att}%
                     </div>
-                    <div className="w-7 bg-emerald-500 rounded-t-lg transition-all relative group flex items-center justify-center text-[9px] text-white font-bold pb-1" style={{ height: `${col.perf}%` }}>
+                    <div className="w-7 bg-emerald-500 rounded-t-lg transition-all flex items-center justify-center text-[9px] text-white font-bold pb-1" style={{ height: `${col.perf}%` }}>
                       {col.perf}%
                     </div>
                   </div>
@@ -138,7 +151,6 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
           </div>
         </div>
 
-        {/* 2. Pie / Donut Chart: Student Enrollment by Stream */}
         <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-3">
@@ -146,7 +158,6 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Pie Chart: Stream Breakdown</h3>
             </div>
             <div className="flex items-center justify-center py-4">
-              {/* SVG Donut Pie Chart */}
               <div className="relative w-36 h-36">
                 <svg viewBox="0 0 36 36" className="w-36 h-36 transform -rotate-90">
                   <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#e2e8f0" strokeWidth="3.8"></circle>
@@ -155,12 +166,12 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
                   <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#f59e0b" strokeWidth="3.8" strokeDasharray="25 75" strokeDashoffset="-75"></circle>
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-lg font-black text-slate-900">520</span>
+                  <span className="text-lg font-black text-slate-900 tabular-nums">520</span>
                   <span className="text-[10px] text-slate-500 font-bold uppercase">Students</span>
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-center pt-2">
+            <div className="grid grid-cols-3 gap-2 text-center pt-2 tabular-nums">
               <div className="bg-sky-50 p-2 rounded-xl">
                 <div className="text-xs font-black text-sky-700">45%</div>
                 <div className="text-[10px] text-slate-500 font-bold">Science</div>
@@ -177,14 +188,13 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
           </div>
         </div>
 
-        {/* 3. Histogram: Exam Score Distribution */}
         <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Activity className="w-4 h-4 text-emerald-600" />
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Histogram: Score Frequency</h3>
             </div>
-            <div className="h-52 flex items-end justify-between gap-2 pt-6 pb-2 border-b border-slate-100">
+            <div className="h-52 flex items-end justify-between gap-2 pt-6 pb-2 border-b border-slate-100 tabular-nums">
               {[
                 { range: '0-40', count: 15, height: '20%' },
                 { range: '41-55', count: 45, height: '45%' },
@@ -193,7 +203,7 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
                 { range: '86-100', count: 60, height: '50%' },
               ].map((hist) => (
                 <div key={hist.range} className="flex flex-col items-center gap-2 flex-1 h-full justify-end">
-                  <div className="w-full bg-emerald-500 rounded-t-sm transition-all relative group flex items-center justify-center text-[9px] text-white font-bold pb-1" style={{ height: hist.height }}>
+                  <div className="w-full bg-emerald-500 rounded-t-sm transition-all flex items-center justify-center text-[9px] text-white font-bold pb-1" style={{ height: hist.height }}>
                     {hist.count}
                   </div>
                   <span className="text-[10px] font-bold text-slate-600">{hist.range}</span>
@@ -212,7 +222,15 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
         <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Recent System Activities</h3>
-            <button onClick={() => setCurrentView('announcements')} className="text-xs font-bold text-sky-600 hover:underline">View All</button>
+            <button
+              type="button"
+              onClick={() => setCurrentView('announcements')}
+              title="View All Announcements"
+              aria-label="View All Announcements"
+              className="p-2 bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg transition-colors cursor-pointer no-print"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs font-medium">
@@ -241,8 +259,8 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
               <div className="flex items-center gap-3">
                 <div className="bg-emerald-100 text-emerald-700 p-2 rounded-lg font-bold"><FileSpreadsheet className="w-4 h-4" /></div>
                 <div>
-                  <div className="font-bold text-slate-900">Exam results published</div>
-                  <div className="text-[11px] text-slate-500">Mathematics Term 1 assessment scores uploaded</div>
+                  <div className="font-bold text-slate-900">Course results submitted</div>
+                  <div className="text-[11px] text-slate-500">Teachers uploaded Grade 10 Science course scores</div>
                 </div>
               </div>
               <span className="text-[10px] text-slate-400 font-semibold">1 day ago</span>
@@ -252,7 +270,7 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
 
         <div className="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
           <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4">Today&apos;s Attendance Status</h3>
-          <div className="space-y-3">
+          <div className="space-y-3 tabular-nums">
             <div className="flex items-center justify-between p-2.5 bg-emerald-50 rounded-xl text-xs font-bold text-emerald-800">
               <span>Present</span>
               <span>490 Students (94%)</span>
@@ -266,11 +284,14 @@ export default function AdminDashboardModule({ currentView, setCurrentView, dbDa
               <span>12 Students (3%)</span>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={() => setCurrentView('attendance')}
-            className="w-full mt-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
+            title="Open Daily Attendance Register"
+            aria-label="Open Daily Attendance Register"
+            className="w-full mt-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer flex items-center justify-center no-print"
           >
-            Manage Daily Register
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>

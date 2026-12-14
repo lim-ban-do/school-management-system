@@ -4,7 +4,14 @@ export interface Profile {
   email: string;
   phone: string;
   role: 'admin' | 'headteacher' | 'deputy_headteacher' | 'registrar' | 'bursar' | 'teacher' | 'class_teacher' | 'librarian' | 'student' | 'parent';
+  password?: string;
+  is_active?: boolean;
   created_at: string;
+}
+
+export interface SchoolBranding {
+  schoolName: string;
+  logoDataUrl: string;
 }
 
 export interface AcademicYear {
@@ -123,6 +130,27 @@ export interface AssessmentResult {
   subject_name?: string;
 }
 
+export interface CourseResultEntry {
+  id: string;
+  term: string;
+  class_id: number;
+  subject_id: number;
+  student_id: number;
+  score: number;
+  remarks?: string;
+  entered_by_id: string;
+  entered_by_name: string;
+  updated_at: string;
+}
+
+export interface PublishedResultRecord {
+  id: string;
+  term: string;
+  class_id: number;
+  published_by: string;
+  published_at: string;
+}
+
 export interface FeeType {
   id: number;
   fee_name: string;
@@ -155,7 +183,7 @@ export interface Payment {
 export interface TimetableLesson {
   id: number;
   class_subject_id: number;
-  day_of_week: number; // 1 to 6 (Mon-Sat)
+  day_of_week: number;
   start_time: string;
   end_time: string;
   room: string;
@@ -173,18 +201,74 @@ export interface Announcement {
   published_at: string;
 }
 
-// Initial Mock Seed Data
 const STORAGE_KEY = 'digitalminds_school_db_v1';
 
+const defaultCourseResults: CourseResultEntry[] = [
+  // Term 1 — Class 1 (Grade 10 Science): FULL (all 3 students x 4 subjects)
+  { id: 'Term 1__1__1__1', term: 'Term 1', class_id: 1, subject_id: 1, student_id: 1, score: 78, remarks: 'Good work', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__2__1', term: 'Term 1', class_id: 1, subject_id: 2, student_id: 1, score: 82, remarks: 'Very good', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__3__1', term: 'Term 1', class_id: 1, subject_id: 3, student_id: 1, score: 76, remarks: 'Good', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__4__1', term: 'Term 1', class_id: 1, subject_id: 4, student_id: 1, score: 75, remarks: 'Steady progress', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+
+  { id: 'Term 1__1__1__2', term: 'Term 1', class_id: 1, subject_id: 1, student_id: 2, score: 85, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__2__2', term: 'Term 1', class_id: 1, subject_id: 2, student_id: 2, score: 84, remarks: 'Excellent', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__3__2', term: 'Term 1', class_id: 1, subject_id: 3, student_id: 2, score: 80, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__4__2', term: 'Term 1', class_id: 1, subject_id: 4, student_id: 2, score: 81, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+
+  { id: 'Term 1__1__1__5', term: 'Term 1', class_id: 1, subject_id: 1, student_id: 5, score: 76, remarks: 'Good effort', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__2__5', term: 'Term 1', class_id: 1, subject_id: 2, student_id: 5, score: 79, remarks: 'Good', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__3__5', term: 'Term 1', class_id: 1, subject_id: 3, student_id: 5, score: 74, remarks: 'Satisfactory', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__1__4__5', term: 'Term 1', class_id: 1, subject_id: 4, student_id: 5, score: 72, remarks: 'Satisfactory', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+
+  // Term 1 — Class 2 (Grade 10 Arts): FULL (student 4 x 3 subjects)
+  { id: 'Term 1__2__1__4', term: 'Term 1', class_id: 2, subject_id: 1, student_id: 4, score: 88, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-04-12' },
+  { id: 'Term 1__2__2__4', term: 'Term 1', class_id: 2, subject_id: 2, student_id: 4, score: 84, remarks: 'Distinction', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-04-12' },
+  { id: 'Term 1__2__6__4', term: 'Term 1', class_id: 2, subject_id: 6, student_id: 4, score: 91, remarks: 'Top pupil', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-04-12' },
+
+  // Term 2 — Class 1 (Grade 10 Science): FULL & ready for Admin to publish
+  { id: 'Term 2__1__1__1', term: 'Term 2', class_id: 1, subject_id: 1, student_id: 1, score: 82, remarks: 'Improved', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__2__1', term: 'Term 2', class_id: 1, subject_id: 2, student_id: 1, score: 84, remarks: 'Distinction', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__3__1', term: 'Term 2', class_id: 1, subject_id: 3, student_id: 1, score: 80, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__4__1', term: 'Term 2', class_id: 1, subject_id: 4, student_id: 1, score: 78, remarks: 'Good', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+
+  { id: 'Term 2__1__1__2', term: 'Term 2', class_id: 1, subject_id: 1, student_id: 2, score: 87, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__2__2', term: 'Term 2', class_id: 1, subject_id: 2, student_id: 2, score: 86, remarks: 'Distinction', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__3__2', term: 'Term 2', class_id: 1, subject_id: 3, student_id: 2, score: 82, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__4__2', term: 'Term 2', class_id: 1, subject_id: 4, student_id: 2, score: 83, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+
+  { id: 'Term 2__1__1__5', term: 'Term 2', class_id: 1, subject_id: 1, student_id: 5, score: 79, remarks: 'Good progress', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__2__5', term: 'Term 2', class_id: 1, subject_id: 2, student_id: 5, score: 81, remarks: 'Distinction', entered_by_id: 'p-classteacher', entered_by_name: 'Mrs. Mwale', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__3__5', term: 'Term 2', class_id: 1, subject_id: 3, student_id: 5, score: 77, remarks: 'Good', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+  { id: 'Term 2__1__4__5', term: 'Term 2', class_id: 1, subject_id: 4, student_id: 5, score: 75, remarks: 'Good', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-08-10' },
+
+  // Term 3 — Class 1 (Grade 10 Science): PARTIAL (Math entered, other courses pending)
+  { id: 'Term 3__1__1__1', term: 'Term 3', class_id: 1, subject_id: 1, student_id: 1, score: 85, remarks: 'Excellent', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-11-28' },
+  { id: 'Term 3__1__1__2', term: 'Term 3', class_id: 1, subject_id: 1, student_id: 2, score: 89, remarks: 'Top mark', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-11-28' },
+  { id: 'Term 3__1__1__5', term: 'Term 3', class_id: 1, subject_id: 1, student_id: 5, score: 80, remarks: 'Distinction', entered_by_id: 'p-teacher1', entered_by_name: 'Mr. Chisala', updated_at: '2026-11-28' },
+];
+
+const defaultPublishedResults: PublishedResultRecord[] = [
+  { id: 'Term 1__1', term: 'Term 1', class_id: 1, published_by: 'Administrator', published_at: '2026-04-15' },
+];
+
 const defaultData = {
+  branding: {
+    schoolName: 'School Management System',
+    logoDataUrl: '',
+  } as SchoolBranding,
+
   profiles: [
-    { id: 'p-admin', full_name: 'Administrator', email: 'admin@digitalminds.edu.zm', phone: '+260 971000001', role: 'admin', created_at: '2026-01-01' },
-    { id: 'p-teacher1', full_name: 'Mr. Chisala', email: 'chisala@digitalminds.edu.zm', phone: '+260 972000002', role: 'teacher', created_at: '2026-01-02' },
-    { id: 'p-teacher2', full_name: 'Mrs. Mwale', email: 'mwale@digitalminds.edu.zm', phone: '+260 973000003', role: 'teacher', created_at: '2026-01-02' },
-    { id: 'p-bursar', full_name: 'Mr. Mulenga', email: 'mulenga@digitalminds.edu.zm', phone: '+260 974000004', role: 'bursar', created_at: '2026-01-03' },
-    { id: 'p-student1', full_name: 'John Banda', email: 'john.banda@student.digitalminds.edu.zm', phone: '+260 975000005', role: 'student', created_at: '2026-01-10' },
-    { id: 'p-student2', full_name: 'Mary Phiri', email: 'mary.phiri@student.digitalminds.edu.zm', phone: '+260 976000006', role: 'student', created_at: '2026-01-10' },
-    { id: 'p-parent1', full_name: 'Banda Senior', email: 'banda.sr@gmail.com', phone: '+260 977000007', role: 'parent', created_at: '2026-01-10' },
+    { id: 'p-admin', full_name: 'Administrator', email: 'admin@school.edu.zm', phone: '+260 971000001', role: 'admin', password: 'password123', is_active: true, created_at: '2026-01-01' },
+    { id: 'p-head', full_name: 'Dr. Mwanza', email: 'headteacher@school.edu.zm', phone: '+260 971000010', role: 'headteacher', password: 'password123', is_active: true, created_at: '2026-01-01' },
+    { id: 'p-deputy', full_name: 'Mrs. Tembo', email: 'deputy@school.edu.zm', phone: '+260 971000011', role: 'deputy_headteacher', password: 'password123', is_active: true, created_at: '2026-01-01' },
+    { id: 'p-registrar', full_name: 'Mr. Lungu', email: 'registrar@school.edu.zm', phone: '+260 971000012', role: 'registrar', password: 'password123', is_active: true, created_at: '2026-01-01' },
+    { id: 'p-teacher1', full_name: 'Mr. Chisala', email: 'chisala@school.edu.zm', phone: '+260 972000002', role: 'teacher', password: 'password123', is_active: true, created_at: '2026-01-02' },
+    { id: 'p-classteacher', full_name: 'Mrs. Mwale', email: 'mwale@school.edu.zm', phone: '+260 973000003', role: 'class_teacher', password: 'password123', is_active: true, created_at: '2026-01-02' },
+    { id: 'p-bursar', full_name: 'Mr. Mulenga', email: 'mulenga@school.edu.zm', phone: '+260 974000004', role: 'bursar', password: 'password123', is_active: true, created_at: '2026-01-03' },
+    { id: 'p-librarian', full_name: 'Ms. Kunda', email: 'librarian@school.edu.zm', phone: '+260 974000015', role: 'librarian', password: 'password123', is_active: true, created_at: '2026-01-03' },
+    { id: 'p-student1', full_name: 'John Banda', email: 'john.banda@student.school.edu.zm', phone: '+260 975000005', role: 'student', password: 'password123', is_active: true, created_at: '2026-01-10' },
+    { id: 'p-student2', full_name: 'Mary Phiri', email: 'mary.phiri@student.school.edu.zm', phone: '+260 976000006', role: 'student', password: 'password123', is_active: true, created_at: '2026-01-10' },
+    { id: 'p-parent1', full_name: 'Banda Senior', email: 'banda.sr@gmail.com', phone: '+260 977000007', role: 'parent', password: 'password123', is_active: true, created_at: '2026-01-10' },
   ] as Profile[],
 
   academic_years: [
@@ -200,9 +284,9 @@ const defaultData = {
 
   classes: [
     { id: 1, grade: 10, stream_name: 'Science', class_teacher_id: 'p-teacher1' },
-    { id: 2, grade: 10, stream_name: 'Arts', class_teacher_id: 'p-teacher2' },
+    { id: 2, grade: 10, stream_name: 'Arts', class_teacher_id: 'p-classteacher' },
     { id: 3, grade: 11, stream_name: 'Science', class_teacher_id: 'p-teacher1' },
-    { id: 4, grade: 11, stream_name: 'Arts', class_teacher_id: 'p-teacher2' },
+    { id: 4, grade: 11, stream_name: 'Arts', class_teacher_id: 'p-classteacher' },
     { id: 5, grade: 12, stream_name: 'Science', class_teacher_id: 'p-teacher1' },
   ] as ClassRoom[],
 
@@ -220,17 +304,20 @@ const defaultData = {
 
   class_subjects: [
     { id: 1, class_id: 1, subject_id: 1, teacher_id: 'p-teacher1' },
-    { id: 2, class_id: 1, subject_id: 2, teacher_id: 'p-teacher2' },
+    { id: 2, class_id: 1, subject_id: 2, teacher_id: 'p-classteacher' },
     { id: 3, class_id: 1, subject_id: 3, teacher_id: 'p-teacher1' },
     { id: 4, class_id: 1, subject_id: 4, teacher_id: 'p-teacher1' },
     { id: 5, class_id: 2, subject_id: 1, teacher_id: 'p-teacher1' },
-    { id: 6, class_id: 2, subject_id: 2, teacher_id: 'p-teacher2' },
-    { id: 7, class_id: 2, subject_id: 6, teacher_id: 'p-teacher2' },
+    { id: 6, class_id: 2, subject_id: 2, teacher_id: 'p-classteacher' },
+    { id: 7, class_id: 2, subject_id: 6, teacher_id: 'p-classteacher' },
+    { id: 8, class_id: 5, subject_id: 1, teacher_id: 'p-teacher1' },
+    { id: 9, class_id: 5, subject_id: 2, teacher_id: 'p-classteacher' },
+    { id: 10, class_id: 5, subject_id: 3, teacher_id: 'p-teacher1' },
   ] as ClassSubject[],
 
   staff: [
     { id: 1, profile_id: 'p-teacher1', employee_number: 'EMP001', job_title: 'Senior Teacher', department: 'Mathematics & Science', employment_date: '2020-01-15', status: 'active' },
-    { id: 2, profile_id: 'p-teacher2', employee_number: 'EMP002', job_title: 'Teacher', department: 'Languages & Humanities', employment_date: '2021-05-10', status: 'active' },
+    { id: 2, profile_id: 'p-classteacher', employee_number: 'EMP002', job_title: 'Class Teacher', department: 'Languages & Humanities', employment_date: '2021-05-10', status: 'active' },
     { id: 3, profile_id: 'p-bursar', employee_number: 'EMP003', job_title: 'School Bursar', department: 'Finance & Accounts', employment_date: '2019-03-01', status: 'active' },
   ] as Staff[],
 
@@ -279,6 +366,9 @@ const defaultData = {
     { id: 5, assessment_id: 1, enrollment_id: 5, score: 76, remarks: 'Satisfactory' },
   ] as AssessmentResult[],
 
+  course_results: defaultCourseResults,
+  published_results: defaultPublishedResults,
+
   fee_types: [
     { id: 1, fee_name: 'Tuition & Academic Levy', description: 'Standard school term fee' },
     { id: 2, fee_name: 'PTA Development Fund', description: 'Parent-Teacher Association fund' },
@@ -307,7 +397,7 @@ const defaultData = {
   timetable_lessons: [
     { id: 1, class_subject_id: 1, day_of_week: 1, start_time: '08:00', end_time: '09:00', room: 'Room 10A' },
     { id: 2, class_subject_id: 2, day_of_week: 1, start_time: '09:00', end_time: '10:00', room: 'Room 10A' },
-    { id: 3, class_subject_id: 3, day_of_week: 2, start_time: '10:30', end_time: '11:30', xlab: 'Lab 1', room: 'Science Lab 1' },
+    { id: 3, class_subject_id: 3, day_of_week: 2, start_time: '10:30', end_time: '11:30', room: 'Science Lab 1' },
   ] as TimetableLesson[],
 
   announcements: [
@@ -317,21 +407,92 @@ const defaultData = {
   ] as Announcement[],
 };
 
-export function getDb(): typeof defaultData {
+export type SchoolDbData = typeof defaultData;
+
+const listeners = new Set<() => void>();
+let cachedRaw: string | null = null;
+let cachedDb: SchoolDbData = defaultData;
+
+function normalizeDb(parsed: any): SchoolDbData {
+  const migratedClassSubjects = Array.isArray(parsed.class_subjects)
+    ? parsed.class_subjects.map((cs: ClassSubject) => ({
+        ...cs,
+        teacher_id: cs.teacher_id === 'p-teacher2' ? 'p-classteacher' : cs.teacher_id,
+      }))
+    : defaultData.class_subjects;
+
+  return {
+    ...defaultData,
+    ...parsed,
+    branding: {
+      ...defaultData.branding,
+      ...(parsed.branding || {}),
+    },
+    class_subjects: migratedClassSubjects,
+    course_results: Array.isArray(parsed.course_results) ? parsed.course_results : defaultData.course_results,
+    published_results: Array.isArray(parsed.published_results) ? parsed.published_results : defaultData.published_results,
+    profiles: Array.isArray(parsed.profiles) && parsed.profiles.length > 0
+      ? parsed.profiles.map((p: Profile) => ({
+          ...p,
+          password: p.password || 'password123',
+          is_active: p.is_active !== undefined ? p.is_active : true,
+        }))
+      : defaultData.profiles,
+  };
+}
+
+export function getServerDb(): SchoolDbData {
+  return defaultData;
+}
+
+export function subscribeDb(listener: () => void): () => void {
+  listeners.add(listener);
+  if (typeof window === 'undefined') {
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY) {
+      cachedRaw = null;
+      listener();
+    }
+  };
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+export function getDb(): SchoolDbData {
   if (typeof window === 'undefined') return defaultData;
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
-    return defaultData;
+    const serialized = JSON.stringify(defaultData);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    cachedRaw = serialized;
+    cachedDb = defaultData;
+    return cachedDb;
+  }
+  if (raw === cachedRaw) {
+    return cachedDb;
   }
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    cachedRaw = raw;
+    cachedDb = normalizeDb(parsed);
+    return cachedDb;
   } catch {
     return defaultData;
   }
 }
 
-export function saveDb(data: typeof defaultData) {
+export function saveDb(data: SchoolDbData) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  const serialized = JSON.stringify(data);
+  localStorage.setItem(STORAGE_KEY, serialized);
+  cachedRaw = serialized;
+  cachedDb = data;
+  listeners.forEach((listener) => listener());
 }

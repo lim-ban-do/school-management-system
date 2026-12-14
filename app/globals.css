@@ -1,1 +1,24 @@
 @import "tailwindcss";
+
+@media print {
+  .no-print,
+  .swal2-container {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .print-container {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  .print-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+}
