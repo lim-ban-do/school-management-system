@@ -1,0 +1,6 @@
+{
+  "name": "DigitalMinds School Management System",
+  "description": "Comprehensive school management system for secondary schools in Zambia featuring Admin, Teacher, Bursar, Student, and Parent portals with attendance, exams, fees, timetable, and announcements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
