@@ -4,31 +4,38 @@ import Image from 'next/image';
 import { Lock, User, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import SchoolLogo from '@/components/SchoolLogo';
 import campusBg from '@/src/assets/images/school_campus_pupils_1797264011424.jpg';
-import type { Profile, SchoolBranding } from '@/lib/db';
+import type { Profile, SchoolBranding, SchoolDbData } from '@/lib/db';
 import { showError, showInfo, showToast } from '@/lib/alerts';
 
 interface LoginModuleProps {
-  profiles: Profile[];
   branding: SchoolBranding;
-  onLoginSuccess: (profile: Profile) => void;
+  onLoginSuccess: (
+    profile: Profile,
+    token: string,
+    serverDb?: SchoolDbData,
+    mode?: 'supabase' | 'local',
+    configured?: boolean
+  ) => void;
 }
 
-export default function LoginModule({ profiles, branding, onLoginSuccess }: LoginModuleProps) {
+export default function LoginModule({ branding, onLoginSuccess }: LoginModuleProps) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [forgotNotice, setForgotNotice] = useState('');
 
   const schoolName = branding?.schoolName?.trim() || 'School Management System';
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg('');
     setForgotNotice('');
 
-    const cleanId = identifier.trim().toLowerCase();
+    const cleanId = identifier.trim();
     if (!cleanId || !password) {
       const msg = 'Please enter your username or email and password.';
       setErrorMsg(msg);
@@ -36,37 +43,37 @@ export default function LoginModule({ profiles, branding, onLoginSuccess }: Logi
       return;
     }
 
-    const matched = profiles.find(
-      (p) =>
-        p.email.toLowerCase() === cleanId ||
-        p.full_name.toLowerCase() === cleanId ||
-        p.role.toLowerCase() === cleanId
-    );
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: cleanId, password }),
+      });
+      const payload = await res.json();
 
-    if (!matched) {
-      const msg = 'Account not found. Please check your username or email.';
+      if (!res.ok || !payload?.profile || !payload?.token) {
+        const msg = payload?.error || 'Unable to sign in. Please check your credentials.';
+        setErrorMsg(msg);
+        showError('Sign In Failed', msg);
+        return;
+      }
+
+      showToast(`Welcome back, ${payload.profile.full_name}!`, 'success');
+      onLoginSuccess(
+        payload.profile,
+        payload.token,
+        payload.db,
+        payload.mode,
+        payload.configured
+      );
+    } catch {
+      const msg = 'Network error while signing in. Please try again.';
       setErrorMsg(msg);
-      showError('Sign In Failed', msg);
-      return;
+      showError('Connection Error', msg);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (matched.is_active === false) {
-      const msg = 'This account has been deactivated. Please contact the System Administrator.';
-      setErrorMsg(msg);
-      showError('Account Deactivated', msg);
-      return;
-    }
-
-    const expectedPass = matched.password || 'password123';
-    if (password !== expectedPass) {
-      const msg = 'Incorrect password. Please try again.';
-      setErrorMsg(msg);
-      showError('Incorrect Password', msg);
-      return;
-    }
-
-    showToast(`Welcome back, ${matched.full_name}!`, 'success');
-    onLoginSuccess(matched);
   };
 
   const handleForgotPassword = () => {
@@ -193,9 +200,10 @@ export default function LoginModule({ profiles, branding, onLoginSuccess }: Logi
             {/* System Blue Login Button */}
             <button
               type="submit"
-              className="w-full mt-1 bg-[#0284c7] hover:bg-[#0369a1] active:scale-[0.99] text-white font-bold py-2.5 rounded-xl shadow-lg shadow-sky-950/40 border border-sky-400/30 transition-all flex items-center justify-center gap-2 text-xs cursor-pointer"
+              disabled={isSubmitting}
+              className="w-full mt-1 bg-[#0284c7] hover:bg-[#0369a1] disabled:opacity-70 active:scale-[0.99] text-white font-bold py-2.5 rounded-xl shadow-lg shadow-sky-950/40 border border-sky-400/30 transition-all flex items-center justify-center gap-2 text-xs cursor-pointer"
             >
-              <span>Login</span>
+              <span>{isSubmitting ? 'Signing in...' : 'Login'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>

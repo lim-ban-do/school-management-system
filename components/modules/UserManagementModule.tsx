@@ -17,7 +17,7 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPhone, setNewUserPhone] = useState('');
   const [newUserRole, setNewUserRole] = useState('teacher');
-  const [generatedCreds, setGeneratedCreds] = useState<{ email: string; pass: string; name: string; role: string } | null>(null);
+  const [generatedCreds, setGeneratedCreds] = useState<{ id?: string; email: string; pass: string; name: string; role: string; encrypted?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const profiles = dbData?.profiles || [];
@@ -81,8 +81,43 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
   };
 
   const handleViewCredentials = (p: any) => {
-    const pass = p.password || 'password123';
-    setGeneratedCreds({ email: p.email, pass, name: p.full_name, role: p.role });
+    if (p.password) {
+      setGeneratedCreds({ id: p.id, email: p.email, pass: p.password, name: p.full_name, role: p.role, encrypted: false });
+    } else {
+      setGeneratedCreds({
+        id: p.id,
+        email: p.email,
+        pass: 'Encrypted in database — click Generate New Password below to reset',
+        name: p.full_name,
+        role: p.role,
+        encrypted: true,
+      });
+    }
+  };
+
+  const handleResetPassword = async (profileId: string) => {
+    const target = profiles.find((p: any) => p.id === profileId);
+    if (!target) return;
+    const ok = await confirmAction({
+      title: 'Generate New Password?',
+      text: `Create a fresh login password for ${target.full_name}? Their old password will stop working immediately.`,
+      confirmText: 'Generate Password',
+    });
+    if (!ok) return;
+    const newPass = `DM-${Math.floor(1000 + Math.random() * 9000)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+    const updatedProfiles = profiles.map((p: any) =>
+      p.id === profileId ? { ...p, password: newPass } : p
+    );
+    onUpdateDb({ ...dbData, profiles: updatedProfiles });
+    setGeneratedCreds({
+      id: target.id,
+      email: target.email,
+      pass: newPass,
+      name: target.full_name,
+      role: target.role,
+      encrypted: false,
+    });
+    showSuccess('Password Reset', `New password generated for ${target.full_name}: ${newPass}`);
   };
 
   const shareEmail = (creds: { email: string; pass: string; name: string; role: string }) => {
@@ -192,38 +227,52 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
           </div>
 
           <div className="flex items-center gap-2 flex-wrap no-print">
-            <button
-              type="button"
-              onClick={() => shareEmail(generatedCreds)}
-              title="Share via Email"
-              aria-label="Share via Email"
-              className="bg-[#0284c7] hover:bg-[#0369a1] text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
-            >
-              <Mail className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => shareWhatsApp(generatedCreds)}
-              title="Share via WhatsApp"
-              aria-label="Share via WhatsApp"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
-            >
-              <MessageSquare className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(`Email: ${generatedCreds.email}\nPassword: ${generatedCreds.pass}`);
-                setCopied(true);
-                showToast('Credentials copied to clipboard');
-                setTimeout(() => setCopied(false), 2000);
-              }}
-              title={copied ? 'Copied!' : 'Copy Credentials'}
-              aria-label="Copy Credentials"
-              className="bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 p-2.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
-            >
-              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-            </button>
+            {generatedCreds.id && (
+              <button
+                type="button"
+                onClick={() => handleResetPassword(generatedCreds.id!)}
+                className="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Key className="w-3.5 h-3.5" />
+                <span>Generate New Password</span>
+              </button>
+            )}
+            {!generatedCreds.encrypted && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => shareEmail(generatedCreds)}
+                  title="Share via Email"
+                  aria-label="Share via Email"
+                  className="bg-[#0284c7] hover:bg-[#0369a1] text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+                >
+                  <Mail className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shareWhatsApp(generatedCreds)}
+                  title="Share via WhatsApp"
+                  aria-label="Share via WhatsApp"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`Email: ${generatedCreds.email}\nPassword: ${generatedCreds.pass}`);
+                    setCopied(true);
+                    showToast('Credentials copied to clipboard');
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  title={copied ? 'Copied!' : 'Copy Credentials'}
+                  aria-label="Copy Credentials"
+                  className="bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 p-2.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -280,7 +329,7 @@ export default function UserManagementModule({ dbData, onUpdateDb }: UserManagem
             <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
               {filteredProfiles.map((p: any, idx: number) => {
                 const isActive = p.is_active !== false;
-                const creds = { email: p.email, pass: p.password || 'password123', name: p.full_name, role: p.role };
+                const creds = { email: p.email, pass: p.password || '(Reset password in User Management to view)', name: p.full_name, role: p.role };
                 return (
                   <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-3.5 px-4 text-slate-400 font-bold tabular-nums">{idx + 1}</td>

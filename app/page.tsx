@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import Sidebar from '@/components/Sidebar';
 import TopNavbar from '@/components/TopNavbar';
 import LoginModule from '@/components/modules/LoginModule';
@@ -19,21 +19,83 @@ import RegistrationView from '@/components/modules/RegistrationView';
 import UserManagementModule from '@/components/modules/UserManagementModule';
 import ClassesSubjectsModule from '@/components/modules/ClassesSubjectsModule';
 import TimetableModule from '@/components/modules/TimetableModule';
-import { getDb, getServerDb, saveDb, subscribeDb, type Profile } from '@/lib/db';
+import { getDb, getServerDb, saveDb, subscribeDb, type Profile, type SchoolDbData } from '@/lib/db';
 import { confirmAction, showToast } from '@/lib/alerts';
 
 export default function HomePage() {
   const [currentView, setCurrentView] = useState('login');
   const [loggedInProfile, setLoggedInProfile] = useState<Profile | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState('admin');
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [dbMode, setDbMode] = useState<'supabase' | 'local'>('local');
+  const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const dbData = useSyncExternalStore(subscribeDb, getDb, getServerDb);
 
-  const handleUpdateDb = (newData: any) => {
+  // Sync public branding from Supabase on initial load when configured
+  useEffect(() => {
+    let active = true;
+    fetch('/api/school?scope=public')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload) return;
+        setDbMode(payload.mode === 'supabase' ? 'supabase' : 'local');
+        setSupabaseConfigured(Boolean(payload.configured));
+        if (payload.configured && payload.branding) {
+          const current = getDb();
+          saveDb({
+            ...current,
+            branding: {
+              ...current.branding,
+              ...payload.branding,
+            },
+          });
+        }
+      })
+      .catch(() => {
+        // Offline / local fallback works seamlessly
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleUpdateDb = (newData: SchoolDbData) => {
     saveDb(newData);
+    if (!authToken) return;
+
+    fetch('/api/school', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ db: newData }),
+    })
+      .then(async (res) => {
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || (payload && payload.error)) {
+          showToast(payload?.error || 'Could not sync changes to Supabase', 'error');
+        }
+      })
+      .catch(() => {
+        showToast('Network error syncing changes to Supabase', 'error');
+      });
   };
 
-  const handleLoginSuccess = (profile: Profile) => {
+  const handleLoginSuccess = (
+    profile: Profile,
+    token: string,
+    serverDb?: SchoolDbData,
+    mode?: 'supabase' | 'local',
+    configured?: boolean
+  ) => {
+    setAuthToken(token);
+    if (mode) setDbMode(mode);
+    if (configured !== undefined) setSupabaseConfigured(configured);
+    if (serverDb && configured) {
+      saveDb(serverDb);
+    }
     setLoggedInProfile(profile);
     setCurrentUserRole(profile.role);
     if (profile.role === 'student' || profile.role === 'parent') {
@@ -51,6 +113,7 @@ export default function HomePage() {
       confirmColor: '#0284c7',
     });
     if (!ok) return;
+    setAuthToken(null);
     setLoggedInProfile(null);
     setCurrentView('login');
     showToast('Signed out successfully', 'info');
@@ -70,7 +133,6 @@ export default function HomePage() {
   if (currentView === 'login' || !loggedInProfile) {
     return (
       <LoginModule
-        profiles={dbData.profiles || []}
         branding={dbData.branding || { schoolName: 'School Management System', logoDataUrl: '' }}
         onLoginSuccess={handleLoginSuccess}
       />
@@ -207,7 +269,13 @@ export default function HomePage() {
             />
           )}
           {!isStudentOrParent && currentView === 'settings' && (
-            <SettingsModule dbData={dbData} onUpdateDb={handleUpdateDb} />
+            <SettingsModule
+              dbData={dbData}
+              onUpdateDb={handleUpdateDb}
+              authToken={authToken}
+              dbMode={dbMode}
+              supabaseConfigured={supabaseConfigured}
+            />
           )}
         </main>
       </div>

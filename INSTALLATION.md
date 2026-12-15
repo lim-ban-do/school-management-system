@@ -29,37 +29,36 @@ Copy `.env.example` to `.env.local` in the project root:
 cp .env.example .env.local
 ```
 
-Update `.env.local` with your environment values:
+Update `.env.local` (or **Vercel → Project Settings → Environment Variables**) with your environment values:
 
 ```env
+# Server-side Supabase connection (from Supabase -> Project Settings -> API)
+SUPABASE_URL="https://your-project.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="your-supabase-service-role-key"
+
 # Server-side Gemini AI key (do not prefix with NEXT_PUBLIC_)
 GEMINI_API_KEY="your_gemini_api_key"
 
 # Application base URL
 APP_URL="http://localhost:3000"
-
-# Optional Supabase Configuration (can also be reviewed under Admin Settings)
-NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-anon-key"
 ```
 
 ---
 
-## 4. Database Setup (Supabase PostgreSQL)
+## 4. Database Setup (Supabase PostgreSQL + Vercel)
 
-If connecting to a live Supabase PostgreSQL instance:
+To link your hosted **Vercel** deployment to your **Supabase** database:
 
 1. Open your **Supabase Dashboard → SQL Editor**.
-2. Run your schema SQL script creating the 20 core tables:
-   - `profiles`, `academic_years`, `terms`, `classes`, `subjects`, `class_subjects`
-   - `staff`, `students`, `guardians`, `student_guardians`, `enrollments`
-   - `attendance`, `assessments`, `assessment_results`
-   - `fee_types`, `invoices`, `invoice_items`, `payments`
-   - `timetable_lessons`, `announcements`
-3. Ensure `profiles.role` allows all 10 system roles:
-   `admin`, `headteacher`, `deputy_headteacher`, `registrar`, `bursar`, `teacher`, `class_teacher`, `librarian`, `student`, `parent`.
+2. Copy and run the full script from [`supabase/schema.sql`](./supabase/schema.sql) — this creates `school_app_state` along with all relational school tables (`profiles`, `classes`, `subjects`, `class_subjects`, `staff`, `students`, `guardians`, `student_guardians`, `enrollments`, `attendance`, `assessments`, `assessment_results`, `course_results`, `published_results`, `fee_types`, `invoices`, `invoice_items`, `payments`, `timetable_lessons`, `announcements`, `school_branding`) with Row Level Security enabled.
+3. In **Supabase → Project Settings → API**, copy your **Project URL** and **service_role** secret key.
+4. In **Vercel → Your Project → Settings → Environment Variables**, add:
+   - `SUPABASE_URL` = your Supabase Project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` = your Supabase `service_role` key (server-only; never expose with `NEXT_PUBLIC_`)
+5. Trigger a **Redeploy** on Vercel.
+6. Log in as Administrator and open **Settings → Supabase Database → Test Connection** to verify live database sync.
 
-> **Note**: Without external credentials, the built-in store (`lib/db.ts`) automatically seeds all tables in `localStorage` so every feature works immediately.
+> **Note**: Without `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, the app automatically falls back to local storage so previews continue working offline.
 
 ---
 
