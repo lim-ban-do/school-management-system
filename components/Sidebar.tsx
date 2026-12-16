@@ -47,12 +47,15 @@ export default function Sidebar({
   ];
 
   const filteredNavItems = allNavItems.filter((item) => {
-    if (item.key === 'user-management') return currentUserRole === 'admin';
+    if (currentUserRole === 'admin') {
+      return true;
+    }
+    if (item.key === 'user-management') return false;
     if (isStudentOrParent && ['results-view', 'bio-data', 'fees', 'registration', 'announcements', 'login'].includes(item.key)) {
       return true;
     }
     if (isStudentOrParent) return false;
-    return item.roles.includes(currentUserRole) || currentUserRole === 'admin';
+    return item.roles.includes(currentUserRole);
   });
 
   const schoolName = branding?.schoolName?.trim() || 'School Management System';

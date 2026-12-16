@@ -18,6 +18,7 @@ export default function StudentManagementModule({ dbData, onUpdateDb }: StudentM
   const students = dbData?.students || [];
   const enrollments = dbData?.enrollments || [];
   const classes = dbData?.classes || [];
+  const profiles = dbData?.profiles || [];
 
   const [newStudent, setNewStudent] = useState({
     admission_number: `ADM/2026/${String(students.length + 1).padStart(3, '0')}`,
@@ -46,10 +47,14 @@ export default function StudentManagementModule({ dbData, onUpdateDb }: StudentM
   const handleAddStudent = (e: React.FormEvent) => {
     e.preventDefault();
     const studentId = Date.now();
+    const admissionNo = newStudent.admission_number.trim();
+    const profileId = `p-stu-${studentId}`;
     const selectedClass = classes.find((c: any) => c.id === Number(newStudent.class_id));
-    const created = {
+
+    const createdStudent = {
       id: studentId,
-      admission_number: newStudent.admission_number.trim(),
+      profile_id: profileId,
+      admission_number: admissionNo,
       first_name: newStudent.first_name.trim(),
       middle_name: newStudent.middle_name.trim(),
       last_name: newStudent.last_name.trim(),
@@ -62,22 +67,37 @@ export default function StudentManagementModule({ dbData, onUpdateDb }: StudentM
       enrollment_date: new Date().toISOString().split('T')[0],
     };
 
+    const newProfile = {
+      id: profileId,
+      full_name: `${createdStudent.first_name} ${createdStudent.last_name}`,
+      email: `${admissionNo.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.school.edu.zm`,
+      phone: '+260 970000000',
+      role: 'student',
+      password: admissionNo, // Admission number as password
+      is_active: true,
+      created_at: createdStudent.enrollment_date,
+    };
+
     const newEnrollment = {
       id: studentId + 1,
       student_id: studentId,
       academic_year_id: 1,
       class_id: Number(newStudent.class_id),
-      enrollment_date: created.enrollment_date,
+      enrollment_date: createdStudent.enrollment_date,
       status: 'enrolled',
     };
 
     onUpdateDb({
       ...dbData,
-      students: [...students, created],
+      students: [...students, createdStudent],
+      profiles: [...profiles, newProfile],
       enrollments: [...enrollments, newEnrollment],
     });
     setIsAddModalOpen(false);
-    showSuccess('Student Enrolled', `${created.first_name} ${created.last_name} (${created.admission_number}) has been added.`);
+    showSuccess(
+      'Student Account Created',
+      `Student ID / Admission No: ${admissionNo}\nLogin Username & Password: ${admissionNo}`
+    );
     setNewStudent({
       admission_number: `ADM/2026/${String(students.length + 2).padStart(3, '0')}`,
       first_name: '',

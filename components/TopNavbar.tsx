@@ -189,25 +189,11 @@ export default function TopNavbar({
 
       {/* Right User Area */}
       <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 shrink-0">
-        {/* Role / Account Access: Only Admin can switch into other accounts and back */}
-        <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-50 border border-slate-200 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700">
-          <span className="hidden sm:inline text-slate-400">Account:</span>
-          {loggedInRole === 'admin' ? (
-            <select
-              value={currentUserRole}
-              onChange={(e) => setCurrentUserRole(e.target.value)}
-              aria-label="Switch Role View"
-              className="bg-transparent font-bold text-sky-700 focus:outline-none cursor-pointer capitalize max-w-[105px] sm:max-w-[190px] md:max-w-none truncate"
-            >
-              {rolesList.map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
-              ))}
-            </select>
-          ) : (
-            <span className="font-bold text-sky-700 capitalize truncate max-w-[105px] sm:max-w-none">
-              {currentUserRole.replace('_', ' ')}
-            </span>
-          )}
+        <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700">
+          <span className="text-slate-400">Account:</span>
+          <span className="font-bold text-sky-700 capitalize truncate">
+            {currentUserRole.replace('_', ' ')}
+          </span>
         </div>
 
         {/* Notifications */}
