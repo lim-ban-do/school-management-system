@@ -1,17 +1,26 @@
+import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getServerDb, type SchoolDbData } from './db';
 import { hashPassword } from './authServer';
 
+function getSupabaseSecretKey(): string | undefined {
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    undefined
+  );
+}
+
 export function isSupabaseConfigured(): boolean {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const key = getSupabaseSecretKey();
   return Boolean(url && key && url.startsWith('http'));
 }
 
 function getSupabaseAdmin(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   const url = process.env.SUPABASE_URL!.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!.trim();
+  const serviceKey = getSupabaseSecretKey()!;
   return createClient(url, serviceKey, {
     auth: {
       persistSession: false,
@@ -70,6 +79,15 @@ function mergePreservingExistingPasswords(incoming: SchoolDbData, current: Schoo
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toRelationalUuid(id?: string | null): string | null {
+  if (!id) return null;
+  if (UUID_RE.test(id)) return id;
+  const hex = crypto.createHash('sha256').update(id).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 async function safeUpsertTable(client: SupabaseClient, table: string, rows: any[], onConflict = 'id') {
   if (!Array.isArray(rows) || rows.length === 0) return;
   try {
@@ -93,28 +111,44 @@ async function syncRelationalTables(client: SupabaseClient, data: SchoolDbData) 
     client,
     'profiles',
     (data.profiles || []).map((p) => ({
-      id: p.id,
+      id: toRelationalUuid(p.id),
       full_name: p.full_name,
       email: p.email,
       phone: p.phone || '',
       role: p.role,
-      password_hash: p.password || null,
-      is_active: p.is_active !== false,
       created_at: p.created_at || new Date().toISOString().split('T')[0],
     }))
   );
 
   await safeUpsertTable(client, 'academic_years', data.academic_years || []);
   await safeUpsertTable(client, 'terms', data.terms || []);
-  await safeUpsertTable(client, 'classes', data.classes || []);
+  await safeUpsertTable(
+    client,
+    'classes',
+    (data.classes || []).map((c) => ({
+      id: c.id,
+      grade: c.grade,
+      stream_name: c.stream_name,
+      class_teacher_id: toRelationalUuid(c.class_teacher_id),
+    }))
+  );
   await safeUpsertTable(client, 'subjects', data.subjects || []);
-  await safeUpsertTable(client, 'class_subjects', data.class_subjects || []);
+  await safeUpsertTable(
+    client,
+    'class_subjects',
+    (data.class_subjects || []).map((cs) => ({
+      id: cs.id,
+      class_id: cs.class_id,
+      subject_id: cs.subject_id,
+      teacher_id: toRelationalUuid(cs.teacher_id),
+    }))
+  );
   await safeUpsertTable(
     client,
     'staff',
     (data.staff || []).map((s) => ({
       id: s.id,
-      profile_id: s.profile_id,
+      profile_id: toRelationalUuid(s.profile_id),
       employee_number: s.employee_number,
       job_title: s.job_title,
       department: s.department,
@@ -127,7 +161,7 @@ async function syncRelationalTables(client: SupabaseClient, data: SchoolDbData) 
     'students',
     (data.students || []).map((s) => ({
       id: s.id,
-      profile_id: s.profile_id || null,
+      profile_id: toRelationalUuid(s.profile_id),
       admission_number: s.admission_number,
       first_name: s.first_name,
       middle_name: s.middle_name || '',
@@ -209,7 +243,10 @@ export async function readSchoolDbFromServer(): Promise<{
       return {
         mode: 'supabase',
         data: getMemoryFallbackDb(),
-        needsSchema: error.code === '42P01' || error.message.includes('school_app_state'),
+        needsSchema:
+          error.code === '42P01' ||
+          error.code === 'PGRST205' ||
+          error.message.includes('school_app_state'),
         error: error.message,
       };
     }
@@ -308,17 +345,20 @@ export async function testSupabaseConnection(): Promise<{
       configured: false,
       connected: false,
       needsSchema: false,
-      message: 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set in environment variables.',
+      message: 'SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are not set in environment variables.',
     };
   }
 
   const client = getSupabaseAdmin()!;
   const { error } = await client.from('school_app_state').select('id').limit(1);
   if (error) {
-    const missingTable = error.code === '42P01' || error.message.includes('school_app_state');
+    const missingTable =
+      error.code === '42P01' ||
+      error.code === 'PGRST205' ||
+      error.message.includes('school_app_state');
     return {
       configured: true,
-      connected: !missingTable ? false : true,
+      connected: missingTable,
       needsSchema: missingTable,
       message: missingTable
         ? 'Connected to Supabase, but tables are not created yet. Run /supabase/schema.sql in Supabase SQL Editor.'

@@ -340,27 +340,29 @@ export default function SettingsModule({
 
               <div
                 className={`p-4 rounded-xl border text-xs flex items-start gap-3 ${
-                  supabaseConfigured || dbMode === 'supabase'
+                  (supabaseConfigured || dbMode === 'supabase') && !connectionStatus?.needsSchema
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                     : 'bg-amber-50 border-amber-200 text-amber-900'
                 }`}
               >
-                {supabaseConfigured || dbMode === 'supabase' ? (
+                {(supabaseConfigured || dbMode === 'supabase') && !connectionStatus?.needsSchema ? (
                   <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 ) : (
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 )}
                 <div className="space-y-1">
                   <div className="font-bold">
-                    {supabaseConfigured || dbMode === 'supabase'
-                      ? 'Supabase Server Link Active'
-                      : 'Running in Local Fallback Mode'}
+                    {connectionStatus?.needsSchema
+                      ? 'Supabase Connected — Run supabase/schema.sql to Create App State Table'
+                      : supabaseConfigured || dbMode === 'supabase'
+                        ? 'Supabase Server Link Active'
+                        : 'Running in Local Fallback Mode'}
                   </div>
                   <p className="leading-relaxed">
                     {connectionStatus?.message ||
                       (supabaseConfigured
-                        ? 'Your Vercel server is configured with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.'
-                        : 'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel → Project Settings → Environment Variables, then redeploy.')}
+                        ? 'Your server is configured with SUPABASE_URL and your Supabase secret key.'
+                        : 'Set SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) in Vercel → Project Settings → Environment Variables, then redeploy.')}
                   </p>
                 </div>
               </div>
@@ -369,8 +371,8 @@ export default function SettingsModule({
                 <div className="font-bold text-slate-900">Quick Vercel + Supabase Link Checklist</div>
                 <ol className="list-decimal list-inside space-y-1 text-slate-600">
                   <li>Open your Supabase Dashboard → <strong>SQL Editor</strong> and run <code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">supabase/schema.sql</code>.</li>
-                  <li>In Supabase → <strong>Project Settings → API</strong>, copy your <strong>Project URL</strong> and <strong>service_role</strong> key.</li>
-                  <li>In Vercel → <strong>Settings → Environment Variables</strong>, add <code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">SUPABASE_URL</code> and <code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">SUPABASE_SERVICE_ROLE_KEY</code>, then redeploy.</li>
+                  <li>In Supabase → <strong>Project Settings → API Keys</strong>, copy your <strong>Project URL</strong> and <strong>Secret key</strong> (<code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">sb_secret_...</code> or legacy <code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">service_role</code>).</li>
+                  <li>In Vercel → <strong>Settings → Environment Variables</strong>, add <code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">SUPABASE_URL</code> and <code className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px]">SUPABASE_SECRET_KEY</code>, then redeploy.</li>
                 </ol>
               </div>
 
