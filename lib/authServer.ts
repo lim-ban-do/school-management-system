@@ -7,9 +7,10 @@ function getSessionSecret(): string {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
     return process.env.SESSION_SECRET;
   }
-  const serviceKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    process.env.SUPABASE_SECRET_KEY?.trim();
+  const serviceKey = [
+    process.env.SUPABASE_SECRET_KEY?.trim(),
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+  ].find((k) => Boolean(k) && !k!.startsWith('sb_publishable_'));
   if (serviceKey) {
     return crypto
       .createHmac('sha256', serviceKey)

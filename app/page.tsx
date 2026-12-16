@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Sidebar from '@/components/Sidebar';
 import TopNavbar from '@/components/TopNavbar';
 import LoginModule from '@/components/modules/LoginModule';
@@ -30,6 +30,7 @@ export default function HomePage() {
   const [dbMode, setDbMode] = useState<'supabase' | 'local'>('local');
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
   const dbData = useSyncExternalStore(subscribeDb, getDb, getServerDb);
 
   // Sync public branding from Supabase on initial load when configured
@@ -64,22 +65,29 @@ export default function HomePage() {
     saveDb(newData);
     if (!authToken) return;
 
-    fetch('/api/school', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({ db: newData }),
-    })
-      .then(async (res) => {
-        const payload = await res.json().catch(() => null);
-        if (!res.ok || (payload && payload.error)) {
-          showToast(payload?.error || 'Could not sync changes to Supabase', 'error');
+    const token = authToken;
+    const body = JSON.stringify({ db: newData });
+
+    syncQueueRef.current = syncQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          const res = await fetch('/api/school', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body,
+            keepalive: body.length < 60000,
+          });
+          const payload = await res.json().catch(() => null);
+          if (!res.ok || (payload && payload.error)) {
+            showToast(payload?.error || 'Could not sync changes to Supabase', 'error');
+          }
+        } catch {
+          showToast('Network error syncing changes to Supabase', 'error');
         }
-      })
-      .catch(() => {
-        showToast('Network error syncing changes to Supabase', 'error');
       });
   };
 
